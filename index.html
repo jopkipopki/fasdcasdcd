@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0d0b1a">
+    <title>Кейс-Рулетка — симулятор открытия кейсов</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Yandex Games SDK -->
+    <script src="https://yandex.ru/games/sdk/v2"></script>
+</head>
+<body>
+    <!-- Экран загрузки -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-logo">
+            <span class="logo-main">КЕЙС</span><span class="logo-accent">РУЛЕТКА</span>
+        </div>
+        <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+        <div class="loading-text">Загрузка...</div>
+    </div>
+
+    <!-- Верхняя панель -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="logo" id="home-btn">
+                <span class="logo-main">КЕЙС</span><span class="logo-accent">РУЛЕТКА</span>
+            </div>
+        </div>
+        <nav class="topbar-nav">
+            <button class="nav-btn active" data-view="cases">Кейсы</button>
+            <button class="nav-btn" data-view="inventory">Инвентарь</button>
+            <button class="nav-btn" data-view="upgrade">Апгрейд</button>
+            <button class="nav-btn" data-view="stats">Статистика</button>
+        </nav>
+        <div class="topbar-right">
+            <button class="reward-btn" id="reward-btn" title="Получить монеты за рекламу">
+                <span class="reward-icon">🎁</span>
+                <span class="reward-text">+500</span>
+            </button>
+            <div class="balance" title="Ваш баланс">
+                <span class="balance-icon">◆</span>
+                <span class="balance-value" id="balance">0</span>
+            </div>
+            <div class="player" id="player-box">
+                <div class="player-avatar" id="player-avatar">?</div>
+                <span class="player-name" id="player-name">Гость</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Главный контент -->
+    <main class="main">
+        <!-- Лента дропов -->
+        <section class="drops-feed" id="drops-feed" aria-label="Лента выпавших предметов"></section>
+
+        <!-- Каталог кейсов -->
+        <section class="view view-cases active" id="view-cases">
+            <div class="hero">
+                <h1 class="hero-title">Открывай кейсы — собирай коллекцию</h1>
+                <p class="hero-subtitle">Честная рулетка, сотни предметов, десятки редкостей</p>
+            </div>
+            <div class="section-title">
+                <h2>Кейсы</h2>
+                <div class="filter-chips">
+                    <button class="chip active" data-filter="all">Все</button>
+                    <button class="chip" data-filter="cheap">Дешёвые</button>
+                    <button class="chip" data-filter="mid">Средние</button>
+                    <button class="chip" data-filter="expensive">Дорогие</button>
+                </div>
+            </div>
+            <div class="cases-grid" id="cases-grid"></div>
+        </section>
+
+        <!-- Инвентарь -->
+        <section class="view view-inventory" id="view-inventory">
+            <div class="section-title">
+                <h2>Инвентарь</h2>
+                <div class="inventory-summary">
+                    <span>Предметов: <b id="inv-count">0</b></span>
+                    <span>Стоимость: <b id="inv-total">0</b> ◆</span>
+                    <button class="btn-secondary" id="sell-all-btn">Продать всё</button>
+                </div>
+            </div>
+            <div class="inventory-grid" id="inventory-grid">
+                <div class="empty-state">Инвентарь пуст. Откройте кейс, чтобы получить первый предмет.</div>
+            </div>
+        </section>
+
+        <!-- Апгрейд -->
+        <section class="view view-upgrade" id="view-upgrade">
+            <div class="section-title"><h2>Апгрейд предмета</h2></div>
+            <div class="upgrade-board">
+                <div class="upgrade-side">
+                    <h3>Ваш предмет</h3>
+                    <div class="upgrade-slot" id="upgrade-from">
+                        <div class="empty-slot">Выберите предмет из инвентаря</div>
+                    </div>
+                    <div class="upgrade-inventory" id="upgrade-inventory"></div>
+                </div>
+                <div class="upgrade-center">
+                    <div class="upgrade-wheel">
+                        <div class="upgrade-wheel-ring" id="upgrade-ring"></div>
+                        <div class="upgrade-chance" id="upgrade-chance">—</div>
+                        <div class="upgrade-multi" id="upgrade-multi">x1.0</div>
+                    </div>
+                    <button class="btn-primary btn-large" id="upgrade-btn" disabled>Апгрейднуть</button>
+                </div>
+                <div class="upgrade-side">
+                    <h3>Целевой предмет</h3>
+                    <div class="upgrade-slot" id="upgrade-to">
+                        <div class="empty-slot">Выберите цель</div>
+                    </div>
+                    <div class="upgrade-targets" id="upgrade-targets"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Статистика -->
+        <section class="view view-stats" id="view-stats">
+            <div class="section-title"><h2>Статистика</h2></div>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-label">Открыто кейсов</div><div class="stat-value" id="stat-opened">0</div></div>
+                <div class="stat-card"><div class="stat-label">Потрачено</div><div class="stat-value" id="stat-spent">0</div></div>
+                <div class="stat-card"><div class="stat-label">Получено (стоимость)</div><div class="stat-value" id="stat-earned">0</div></div>
+                <div class="stat-card"><div class="stat-label">Лучший дроп</div><div class="stat-value" id="stat-best">—</div></div>
+                <div class="stat-card"><div class="stat-label">Редких дропов</div><div class="stat-value" id="stat-rare">0</div></div>
+                <div class="stat-card"><div class="stat-label">Профит</div><div class="stat-value" id="stat-profit">0</div></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Модалка открытия кейса -->
+    <div class="modal" id="open-modal" aria-hidden="true">
+        <div class="modal-backdrop"></div>
+        <div class="modal-body open-modal-body">
+            <button class="modal-close" id="open-close">✕</button>
+            <h2 class="modal-title" id="open-title">Кейс</h2>
+            <div class="roulette">
+                <div class="roulette-pointer"></div>
+                <div class="roulette-track" id="roulette-track"></div>
+                <div class="roulette-fade roulette-fade-left"></div>
+                <div class="roulette-fade roulette-fade-right"></div>
+            </div>
+            <div class="open-controls">
+                <div class="count-selector" id="count-selector">
+                    <button class="count-btn active" data-count="1">x1</button>
+                    <button class="count-btn" data-count="2">x2</button>
+                    <button class="count-btn" data-count="3">x3</button>
+                    <button class="count-btn" data-count="5">x5</button>
+                </div>
+                <button class="btn-primary btn-large" id="spin-btn">Открыть за <span id="spin-price">0</span> ◆</button>
+                <button class="btn-ghost" id="fast-toggle"><span id="fast-label">Быстрое открытие: ВЫКЛ</span></button>
+            </div>
+            <div class="drop-result" id="drop-result"></div>
+            <div class="case-contents">
+                <h3>Возможные предметы</h3>
+                <div class="contents-grid" id="contents-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка результата/предмета -->
+    <div class="modal" id="item-modal" aria-hidden="true">
+        <div class="modal-backdrop"></div>
+        <div class="modal-body item-modal-body">
+            <button class="modal-close" id="item-close">✕</button>
+            <div class="item-modal-content" id="item-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- Тост -->
+    <div class="toast" id="toast" aria-live="polite"></div>
+
+    <script src="js/data.js"></script>
+    <script src="js/yandex.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
